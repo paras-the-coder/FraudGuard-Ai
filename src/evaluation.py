@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from functools import lru_cache
+
 import pandas as pd
-import streamlit as st
 from sklearn.metrics import accuracy_score, fbeta_score, f1_score, recall_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
@@ -10,7 +11,7 @@ from src.data import load_prepared_data, model_input_frame
 from src.model import load_model
 
 
-@st.cache_data(show_spinner=False)
+@lru_cache(maxsize=1)
 def get_lr_evaluation() -> dict:
     data = load_prepared_data()
     y = data[TARGET_COLUMN].astype(int)

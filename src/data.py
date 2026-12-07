@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from functools import lru_cache
+
 import pandas as pd
-import streamlit as st
 
 from src.config import (
     CATEGORICAL_FEATURES,
@@ -11,15 +12,23 @@ from src.config import (
 )
 
 
-@st.cache_data(show_spinner=False)
-def load_raw_data() -> pd.DataFrame:
+@lru_cache(maxsize=1)
+def _load_raw_data_cached() -> pd.DataFrame:
     data = pd.read_csv(DATA_PATH)
     return data.drop(columns=["_c39"], errors="ignore")
 
 
-@st.cache_data(show_spinner=False)
+def load_raw_data() -> pd.DataFrame:
+    return _load_raw_data_cached().copy()
+
+
+@lru_cache(maxsize=1)
+def _load_prepared_data_cached() -> pd.DataFrame:
+    return engineer_features(_load_raw_data_cached())
+
+
 def load_prepared_data() -> pd.DataFrame:
-    return engineer_features(load_raw_data())
+    return _load_prepared_data_cached().copy()
 
 
 def engineer_features(data: pd.DataFrame) -> pd.DataFrame:
@@ -74,7 +83,7 @@ def model_input_frame(data: pd.DataFrame) -> pd.DataFrame:
     return df[MODEL_INPUT_COLUMNS].copy()
 
 
-@st.cache_data(show_spinner=False)
+@lru_cache(maxsize=1)
 def get_filter_options() -> dict[str, list[str]]:
     data = load_raw_data()
     return {
