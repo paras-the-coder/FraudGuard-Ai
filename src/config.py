@@ -3,7 +3,6 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_PATH = BASE_DIR / "data" / "insurance_claims.csv"
 MODEL_PATH = BASE_DIR / "models" / "best_model.pkl"
-STYLE_PATH = BASE_DIR / "assets" / "styles.css"
 
 TARGET_COLUMN = "fraud_reported"
 
