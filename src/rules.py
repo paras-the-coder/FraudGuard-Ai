@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import numpy as np
 import pandas as pd
 
 
@@ -88,3 +89,56 @@ def business_rule_adjustment(claim: pd.Series, base_probability: float) -> tuple
 
     adjusted_probability = min(max(adjusted_probability, 0.0), 0.95)
     return adjusted_probability, signals
+
+
+def apply_business_rules_batch(
+    df: pd.DataFrame,
+    base_probabilities: np.ndarray | list[float],
+) -> tuple[np.ndarray, list[list[str]]]:
+    n = len(df)
+    adjusted = np.asarray(base_probabilities, dtype=float).copy()
+    if n == 0:
+        return np.clip(adjusted, 0.0, 0.95), []
+
+    def _col_num(name: str) -> np.ndarray:
+        if name not in df.columns:
+            return np.zeros(n, dtype=float)
+        return pd.to_numeric(df[name], errors="coerce").fillna(0.0).to_numpy(dtype=float)
+
+    def _col_str(name: str) -> pd.Series:
+        if name not in df.columns:
+            return pd.Series([""] * n, index=df.index)
+        return df[name].fillna("").astype(str).str.strip()
+
+    injury = _col_num("injury_claim")
+    prop = _col_num("property_claim")
+    vehicle = _col_num("vehicle_claim")
+    total = _col_num("total_claim_amount")
+    months = _col_num("months_as_customer")
+    witnesses = _col_num("witnesses").astype(int)
+    severity = _col_str("incident_severity").str.lower().to_numpy()
+    police = _col_str("police_report_available").str.upper().to_numpy()
+
+    physical_damage = np.maximum(prop + vehicle, 1.0)
+    injury_to_damage_ratio = injury / physical_damage
+    injury_share = injury / np.maximum(total, 1.0)
+
+    r1 = (severity == "minor damage") & (injury >= 10000) & (injury_to_damage_ratio >= 1.5)
+    r2 = np.isin(police, ["NO", "?", "UNKNOWN"]) & (witnesses == 0) & (injury >= 10000)
+    r3 = (months <= 12) & (total >= 50000)
+    r4 = (injury_share >= 0.65) & (total >= 25000)
+
+    adjusted = adjusted + r1 * 0.18 + r2 * 0.12 + r3 * 0.10 + r4 * 0.08
+    adjusted = np.clip(adjusted, 0.0, 0.95)
+
+    rules = [
+        (r1, "Unusually high injury claim relative to minor damage severity."),
+        (r2, "High injury claim has limited supporting police or witness documentation."),
+        (r3, "Very high claim amount for a short-tenure customer."),
+        (r4, "Injury claim dominates the total claim amount."),
+    ]
+    signals_list = [
+        [msg for mask, msg in rules if mask[i]]
+        for i in range(n)
+    ]
+    return adjusted, signals_list

@@ -31,7 +31,7 @@ def risk_label(probability: float) -> tuple[str, str]:
 
 
 def predict_claims(data: pd.DataFrame, model=None, apply_business_rules: bool = True) -> pd.DataFrame:
-    from src.rules import business_rule_adjustment
+    from src.rules import apply_business_rules_batch
 
     model = model or load_model()
     engineered = engineer_features(data)
@@ -42,19 +42,14 @@ def predict_claims(data: pd.DataFrame, model=None, apply_business_rules: bool = 
     result["base_fraud_probability"] = base_probabilities
 
     if apply_business_rules:
-        final_probabilities = []
-        for i in range(len(result)):
-            row = result.iloc[i]
-            base_p = float(base_probabilities[i])
-            adj_p, _ = business_rule_adjustment(row, base_p)
-            final_probabilities.append(adj_p)
+        adj_probs, signals_list = apply_business_rules_batch(result, base_probabilities)
+        final_probabilities = adj_probs.tolist()
     else:
         final_probabilities = [float(p) for p in base_probabilities]
-
-    predictions = ["Fraud" if p >= 0.5 else "Legitimate" for p in final_probabilities]
-    risk_levels = [risk_label(p)[0] for p in final_probabilities]
+        signals_list = [[] for _ in range(len(result))]
 
     result["fraud_probability"] = final_probabilities
-    result["prediction"] = predictions
-    result["risk_level"] = risk_levels
+    result["prediction"] = ["Fraud" if p >= 0.5 else "Legitimate" for p in final_probabilities]
+    result["risk_level"] = [risk_label(p)[0] for p in final_probabilities]
+    result["rule_signals"] = signals_list
     return result

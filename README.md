@@ -1,6 +1,6 @@
 # FraudGuard AI — Insurance Claim Fraud Detection System
 
-[![Python](https://img.shields.io/badge/Python-3.11-blue?style=flat-square&logo=python)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.13-blue?style=flat-square&logo=python)](https://python.org)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.57-FF4B4B?style=flat-square&logo=streamlit)](https://streamlit.io)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.6-F7931E?style=flat-square&logo=scikit-learn)](https://scikit-learn.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
@@ -131,7 +131,6 @@ After dropping noisy features like `insured_hobbies`, multiple algorithms were e
 | Model | Accuracy | Recall | F1 Score | F2 Score | ROC-AUC |
 | --- | --- | --- | --- | --- | --- |
 | **XGBoost (Balanced)** ✓ | **0.830** | 0.735 | **0.679** | **0.711** | 0.778 |
-| Random Forest | **0.830** | 0.735 | **0.679** | **0.711** | 0.778 |
 | Logistic Regression | 0.740 | **0.755** | 0.587 | 0.678 | **0.796** |
 
 ## Why XGBoost Was Selected
@@ -158,9 +157,7 @@ to generate per-prediction, instance-level explanations for the XGBoost model.
 Each prediction shows which features pushed the fraud probability up or down 
 for that specific claim — providing claim-specific reasoning.
 
-SHAP analysis revealed that `incident_severity_major_damage` is the strongest 
-global fraud signal. Dropping non-causal features like `insured_hobbies` removed spurious 
-correlations, resulting in clean, domain-backed SHAP explanations.
+SHAP analysis revealed that `incident_severity == "Major Damage"` (60.5% fraud rate) dominates the base model on this 1,000-row synthetic dataset. Dropping non-causal features like `insured_hobbies` removed spurious correlations, and layering business rules + SHAP on top prevents the system from relying solely on severity alone.
 
 ### Fraud Rate by Incident Severity
 
@@ -171,7 +168,7 @@ correlations, resulting in clean, domain-backed SHAP explanations.
 | **Minor Damage** | 354 | 38 | **10.7%** |
 | **Trivial Damage** | 90 | 6 | 6.7% |
 
-> **Why Major Damage Dominates:** Claims reporting **Major Damage** have a **60.5% fraud rate**, compared to only **10.7%** for Minor Damage. This massive 6x risk contrast justifies why XGBoost assigns its highest tree-split weightings to major incident severity.
+> **Why Business Rules + SHAP Are Layered On Top:** Because `incident_severity == "Major Damage"` (60.5% fraud rate) dominates the base XGBoost model on this 1,000-row synthetic dataset, post-model business rules and per-prediction SHAP attributions are layered on top to surface multi-signal fraud indicators and provide transparent reasoning.
 
 Explanations support fraud-risk interpretation workflows but should not be treated 
 as legal or causal proof of fraud.
@@ -180,10 +177,15 @@ as legal or causal proof of fraud.
 
 # Hybrid Fraud Detection Logic
 
-FraudGuard AI combines:
+FraudGuard AI outputs `fraud_probability` as a **hybrid risk score** combining:
 
-1. Machine Learning probability scoring
-2. Additional business-rule fraud analysis (post-model business-rule adjustment)
+1. Base ML probability (`base_fraud_probability` from the XGBoost pipeline)
+2. Post-model business-rule adjustment (`rule_signals`)
+
+Scoring & triage thresholds:
+
+* **`0.50` binary cutoff**: classifies `prediction` as `Fraud` (`>= 0.50`) vs `Legitimate` (`< 0.50`)
+* **`0.35` / `0.65` triage bands**: assigns `risk_level` as **Low** (`< 0.35`), **Medium** (`0.35–0.65`), or **High** (`>= 0.65`)
 
 Example business-rule signals:
 
@@ -266,18 +268,20 @@ Balanced XGBoost Pipeline
 (StandardScaler + OneHotEncoder + scale_pos_weight + XGBoost)
         │
         ▼
-Base Fraud Probability Score
+Base ML Probability (`base_fraud_probability`)
         │
         ▼
 Business Rule Adjustment
 (injury-to-damage ratio, missing police report, short tenure, claim dominance)
         │
         ▼
-Final Risk Score + Signals
+Hybrid Risk Score (`fraud_probability`) + Signals
         │
-        ├── Low  (<35%)  → Auto-approve
-        ├── Medium (35–65%) → Manual review
-        └── High  (>65%)  → Escalate to SIU
+        ├── Binary cutoff: `0.50` (`Fraud` >= 0.50, `Legitimate` < 0.50)
+        └── Triage bands:
+            ├── Low    (< 0.35)       → Auto-approve
+            ├── Medium (0.35 – 0.65)  → Manual review
+            └── High   (>= 0.65)      → Escalate to SIU
 ```
  
 ---

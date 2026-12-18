@@ -12,7 +12,7 @@ from src.model import load_model
 
 
 @lru_cache(maxsize=1)
-def get_lr_evaluation() -> dict:
+def get_model_evaluation() -> dict:
     data = load_prepared_data()
     y = data[TARGET_COLUMN].astype(int)
     X = model_input_frame(data)

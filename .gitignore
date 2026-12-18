@@ -8,3 +8,18 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Frontend (React + Vite)
+web/node_modules/
+web/dist/
+
+# Testing & caches
+.pytest_cache/
+
+# Environment
+.env
+
+# Agent / IDE tooling
+.agents/
+.codex/
+.gemini/

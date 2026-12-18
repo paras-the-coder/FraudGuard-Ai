@@ -93,13 +93,6 @@ MODEL_COMPARISON = {
         "F2 Score": 0.6780,
         "ROC-AUC": 0.7960,
     },
-    "Random Forest": {
-        "Accuracy": 0.8300,
-        "Recall": 0.7350,
-        "F1 Score": 0.6790,
-        "F2 Score": 0.7110,
-        "ROC-AUC": 0.7780,
-    },
 }
 
 LOW_RISK_THRESHOLD = 0.35
