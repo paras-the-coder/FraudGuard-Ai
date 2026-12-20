@@ -20,7 +20,8 @@ The project combines:
 
 # Application Preview
 
-<img width="1890" height="828" alt="image" src="https://github.com/user-attachments/assets/6c99c472-563e-446e-88e4-c8c71f6044e5" />
+<img width="1505" height="902" alt="image" src="https://github.com/user-attachments/assets/8a9f8957-f370-48b4-8ce9-51899285db89" />
+
 
 ---
 
@@ -236,7 +237,11 @@ The frontend splits batch uploads into chunks of 500 claims per request. The all
 
 ### Prediction Demo
 
-<img width="1904" height="826" alt="Screenshot 2026-05-17 132935" src="https://github.com/user-attachments/assets/d02d8d68-4224-420f-a065-b24092f7cc78" />
+<img width="1647" height="888" alt="image" src="https://github.com/user-attachments/assets/6116c03e-cb5e-47f1-89d6-b48f31f98c3d" />
+
+<img width="1655" height="895" alt="image" src="https://github.com/user-attachments/assets/f640ed6d-c81a-4edc-adc1-d0748981a231" />
+
+
 
 ---
 
