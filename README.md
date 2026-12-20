@@ -152,9 +152,9 @@ After dropping noisy features like `insured_hobbies`, multiple algorithms were e
 
 In insurance fraud detection, catching suspicious claims requires balancing accuracy, fraud recall, and feature interaction modeling. **XGBoost (Balanced)** was selected because:
 
-- **Higher Overall Accuracy & F1/F2 Balance:** Achieves 83.0% accuracy with a solid 0.711 F2 score, outperforming Logistic Regression's overall classification precision.
+- **Higher Overall Accuracy & F1/F2 Balance:** Achieves 83.0% accuracy and a 0.711 F2 score, outperforming Logistic Regression's overall accuracy and F1 score.
 - **Handles Non-Linear Feature Interactions:** Captures complex multi-variable risk signals (such as Major Damage combined with high claim ratios or short tenure) that simple linear models miss.
-- **Tree-Based SHAP Explainability:** Pairs directly with `shap.Explainer` (TreeExplainer) to provide exact instance-level feature attributions without linear model assumptions.
+- **Tree-Based SHAP Explainability:** Pairs directly with `shap.TreeExplainer` to provide exact instance-level feature attributions without linear model assumptions.
 
 The final model is not intended to automatically reject claims. Instead, it acts as a **fraud risk screening tool** that helps prioritize claims for manual or SIU review.
 
@@ -166,13 +166,13 @@ The final model is not intended to automatically reject claims. Instead, it acts
 
 ## Explainability & Risk Interpretation
 
-FraudGuard AI uses **SHAP (SHapley Additive exPlanations)** via `shap.Explainer` (TreeExplainer)
+FraudGuard AI uses **SHAP (SHapley Additive exPlanations)** via `shap.TreeExplainer`
 to generate per-prediction, instance-level explanations for the XGBoost model.
 
 Each prediction shows which features pushed the fraud probability up or down
 for that specific claim — providing claim-specific reasoning.
 
-SHAP analysis revealed that `incident_severity == "Major Damage"` (60.5% fraud rate) dominates the base model on this 1,000-row synthetic dataset. Dropping non-causal features like `insured_hobbies` removed spurious correlations, and layering business rules + SHAP on top prevents the system from relying solely on severity alone.
+SHAP analysis revealed that `incident_severity == "Major Damage"` (60.5% fraud rate) dominates the base model on this 1,000-row dataset. Dropping non-causal features like `insured_hobbies` removed spurious correlations, and layering business rules + SHAP on top prevents the system from relying solely on severity alone.
 
 ### Fraud Rate by Incident Severity
 
@@ -183,7 +183,7 @@ SHAP analysis revealed that `incident_severity == "Major Damage"` (60.5% fraud r
 | **Minor Damage** | 354 | 38 | **10.7%** |
 | **Trivial Damage** | 90 | 6 | 6.7% |
 
-> **Why Business Rules + SHAP Are Layered On Top:** Because `incident_severity == "Major Damage"` (60.5% fraud rate) dominates the base XGBoost model on this 1,000-row synthetic dataset, post-model business rules and per-prediction SHAP attributions are layered on top to surface multi-signal fraud indicators and provide transparent reasoning.
+> **Why Business Rules + SHAP Are Layered On Top:** Because `incident_severity == "Major Damage"` (60.5% fraud rate) dominates the base XGBoost model on this 1,000-row dataset, post-model business rules and per-prediction SHAP attributions are layered on top to surface multi-signal fraud indicators and provide transparent reasoning.
 
 Explanations support fraud-risk interpretation workflows but should not be treated
 as legal or causal proof of fraud.
@@ -220,7 +220,7 @@ The API also validates each claim before scoring: claim components must add up t
 
 The web interface (`web/`) is a React + TypeScript + Vite app with three pages:
 
-* **Overview** — explains the workflow and shows backend API status
+* **Overview** — explains the workflow and links to the claim form (the header shows backend API status on every page)
 * **Score a claim** — single-claim form with validation, hybrid risk score, rule signals, SHAP top risk drivers, and HTML/PDF report downloads
 * **Batch** — upload a CSV of claims, validate each row in the browser, score them through the API, and download the results as CSV
 
@@ -352,7 +352,7 @@ Hybrid Risk Score (`fraud_probability`) + Signals
 FraudGuard AI is a fraud-screening support tool, not a final fraud decision system.
 
 - The predictions are based on probabilities, so the model may sometimes predict fraud incorrectly or miss some fraud cases.
-- The dataset is synthetic and small in size. Real-world insurance fraud systems require significantly larger and more diverse datasets.
+- The dataset is small in size (1,000 rows). Real-world insurance fraud systems require significantly larger and more diverse datasets.
 - Human investigation is still required for final fraud decisions.
 - The deployed model prioritizes explainability and recall over maximum predictive performance.
 - Some business-rule checks in the API are manually designed and may not fully represent real insurance company workflows.
@@ -382,7 +382,7 @@ FraudGuard AI should be viewed as a fraud risk assessment and investigation supp
 
 * Built an end-to-end ML pipeline using XGBoost with `scale_pos_weight` class balancing inside a scikit-learn `Pipeline` to prevent data leakage
 * Used `make_scorer(fbeta_score, beta=2)` with `RandomizedSearchCV` so hyperparameter tuning optimized directly for fraud recall and F2 score
-* Integrated `shap.Explainer` (TreeExplainer) to generate instance-level feature attributions for non-linear tree models
+* Integrated SHAP (`shap.Explainer` in the notebook, `shap.TreeExplainer` in the app) to generate instance-level feature attributions for non-linear tree models
 * Designed business-rule post-processing on top of model probability scores to capture domain fraud signals that statistical features alone cannot express
 * Identified and removed spurious feature correlations (`insured_hobbies`) to ensure model explainability relies purely on genuine risk factors
 * Served the model through a FastAPI backend and built a separate React frontend that consumes the API
