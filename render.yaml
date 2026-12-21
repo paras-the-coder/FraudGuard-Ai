@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: fraudguard-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: master
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      - key: FRAUDGUARD_ALLOWED_ORIGINS
+        value: "*"
+      - key: MPLCONFIGDIR
+        value: /tmp/matplotlib
