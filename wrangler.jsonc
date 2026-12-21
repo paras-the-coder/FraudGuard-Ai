@@ -1,0 +1,9 @@
+{
+  // Cloudflare Worker that serves the built React SPA from web/dist.
+  "name": "fraudguard-ai",
+  "compatibility_date": "2026-12-21",
+  "assets": {
+    "directory": "./web/dist",
+    "not_found_handling": "single-page-application"
+  }
+}
